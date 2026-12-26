@@ -1,7 +1,7 @@
 // Shardvale core: one round on one level. Rendering with three.js, plain arrays for entities.
 import * as THREE from 'three';
 import type { Level, NpcDef, TaskDef } from './level';
-import { World, rng } from './world';
+import { PLAYER_RADIUS, World, rng } from './world';
 import type { Sfx } from './audio';
 
 declare global {
@@ -265,23 +265,24 @@ export class Game {
       if (t.def.type === 'beacon') t.beacon = this.addBeacon(t.def.x ?? 0, t.def.z ?? 0);
     });
 
+    // huts and beacons are in place now, so the map of spots the player can walk to is final
+    this.world.mapReach(p.pos.x, p.pos.z);
     const cr = rng(level.seed + 3);
     for (let i = 0; i < level.coins; i++) {
-      let pos = this.world.randomLand(cr, 0.9);
-      for (let k = 0; k < 8 && Math.hypot(pos.x - p.pos.x, pos.z - p.pos.z) < 4; k++) pos = this.world.randomLand(cr, 0.9);
+      let pos = this.world.randomPickupSpot(cr, 0.6, 0.9, p.pos, 4);
       // a few coins sit in a trail near the start so the first ones are easy to spot
       if (i < 6) {
         const a = (i / 6) * Math.PI * 2;
-        const x = Math.cos(a) * (8 + i);
-        const z = Math.sin(a) * (8 + i);
-        if (this.world.walkable(x, z)) pos = new THREE.Vector3(x, this.world.height(x, z), z);
+        pos = this.world.pickupSpot(Math.cos(a) * (8 + i), Math.sin(a) * (8 + i), 0.6, 0.35) ?? pos;
       }
       this.addPickup('coin', pos);
     }
-    for (let i = 0; i < level.enemies.start; i++) this.spawnEnemy(true);
 
+    // counters go back to zero before the first spawns: enemy speed and kind follow the danger level
     this.coins = this.defeats = 0;
     this.elapsed = this.spawnT = 0;
+    for (let i = 0; i < level.enemies.start; i++) this.spawnEnemy(true);
+
     this.ended = false;
     this.paused = false;
     this.running = true;
@@ -470,6 +471,8 @@ export class Game {
       const c = this.world.randomLand(this.rand, 0.8, 1);
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       if (d < (initial ? 30 : 26) || d > 70) continue;
+      // one stranded across the water could never be beaten, yet would count toward the cap
+      if (!this.world.reachable(c.x, c.z)) continue;
       if (this.npcs.some((n) => Math.hypot(n.pos.x - c.x, n.pos.z - c.z) < 10)) continue;
       pos = c;
       break;
@@ -539,6 +542,7 @@ export class Game {
         if (d > 2.6 + e.radius) continue;
         if ((dx * fx + dz * fz) / (d || 1) < 0.2) continue;
         this.damageEnemy(e, 2, dx / (d || 1), dz / (d || 1));
+        if (!this.running) return; // that hit finished the round
       }
     } else {
       p.cool = 0.5;
@@ -616,15 +620,14 @@ export class Game {
       const d = 14 + this.rand() * 40;
       const x = near.x + Math.cos(a) * d;
       const z = near.z + Math.sin(a) * d;
-      if (!this.world.walkable(x, z) || this.world.height(x, z) < 0.8) continue;
-      const pos = new THREE.Vector3(x, this.world.height(x, z), z);
-      this.world.resolve(pos, 1);
-      pos.y = this.world.height(pos.x, pos.z);
+      // every shard is needed to win, so it must lie where the player can walk
+      const pos = this.world.pickupSpot(x, z, 1, 0.8);
+      if (!pos) continue;
       this.addPickup('shard', pos, task);
       placed++;
     }
     // if the land around is tiny, top up anywhere on the island
-    for (; placed < n; placed++) this.addPickup('shard', this.world.randomLand(this.rand, 0.9), task);
+    for (; placed < n; placed++) this.addPickup('shard', this.world.randomPickupSpot(this.rand, 1, 0.9, near, 4), task);
   }
 
   private completeTask(i: number): void {
@@ -817,7 +820,7 @@ export class Game {
         p.pos.z = nz;
       } else if (this.world.walkable(nx, p.pos.z)) p.pos.x = nx;
       else if (this.world.walkable(p.pos.x, nz)) p.pos.z = nz;
-      this.world.resolve(p.pos, 0.45);
+      this.world.resolve(p.pos, PLAYER_RADIUS);
       if (p.swing <= 0) {
         const target = Math.atan2(wx, wz);
         let diff = target - p.facing;
@@ -848,8 +851,10 @@ export class Game {
     }
 
     this.updateEnemies(dt, danger);
-    this.updateShots(dt);
+    // pickups go first, so a coin reached in the same frame as the winning shot still counts
     this.updatePickups(dt);
+    this.updateShots(dt);
+    if (!this.running) return; // a shot finished the round: nothing may change or be reported after end()
     this.updateParticles(dt);
     this.updateMarkers();
     this.placeCamera(false, dt);
@@ -956,6 +961,7 @@ export class Game {
         this.root.remove(s.mesh);
         this.shots.splice(i, 1);
       }
+      if (!this.running) return;
     }
   }
 

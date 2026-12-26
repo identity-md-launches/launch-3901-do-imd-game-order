@@ -70,11 +70,15 @@ centre at `x: 0, z: 0`; `x` and `z` must stay within 85% of half the world size
 
 How each task type plays:
 
-- `gather`: talking to the giver scatters `count` glowshards 14 to 54 m around them. Pick them all
-  up, then talk to the giver again.
+- `gather`: talking to the giver scatters `count` glowshards 14 to 54 m around them, or
+  farther away when there is too little land. Pick them all up, then talk to the giver again.
 - `defeat`: after talking to the giver, every thornling defeated counts. Done when `count` is reached.
 - `deliver`: the giver hands over a parcel; talk to the `to` villager to finish.
 - `beacon`: after talking to the giver, walk to the beacon and use it (E or Talk) to light it.
+
+Coins, glowshards and thornlings only appear where the player can walk to from the start. On a
+`size` under 200, keep `rocks` at 40 or less and `trees` at 100 or less: more can wall off a
+villager, and the validator cannot see that.
 
 Pay rule: `coins x 10 + number of tasks x 50` must be 1000 or less, the most one round may pay.
 The three shipped levels pay up to 800, 900 and 1000.

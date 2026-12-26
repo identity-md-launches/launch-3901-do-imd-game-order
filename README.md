@@ -79,10 +79,11 @@ as is.
 ## Checks run and limitations
 
 See [VALIDATION.md](VALIDATION.md) for the exact commands and results. In short: typecheck and
-production build pass; all level files validate; 44 headless gameplay checks pass against the real
-game code. A real browser could not be started on the build machine (its Chromium lacks a system
-library), so rendered checks at 320/390/1440 px, the design probe and on-device touch tests were
-not performed there.
+production build pass; all level files validate; a scripted walker that uses ordinary movement
+collects every coin, finishes every task and wins all three levels, on both the desktop and the
+phone version of the terrain. The built site was played in headless Chromium at 1440, 390 and 360 px
+wide without console errors, and the design probe passes. Not performed: tests on a physical phone,
+frame rate on a real graphics card, and a screen-reader session.
 
 ## License
 

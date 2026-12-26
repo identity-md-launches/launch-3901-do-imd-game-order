@@ -20,12 +20,12 @@ Worker's own report for the Shardvale build. It is not an independent certificat
 
 | Domain | Status | What was checked |
 | --- | --- | --- |
-| Accessibility | Checked (source) | Native `button`, `select`, `label`, `details`; `aria-label` on icon buttons; `aria-pressed` on mute; `role="status"` polite toast and level note; `:focus-visible` 3px ring; focus moved to Resume / Play again / Start on screen changes; full keyboard play (move, look with Z/X, attack, talk, swap, pause, mute); `prefers-reduced-motion` removes UI transitions; targets 44px+ (icon buttons 44, buttons and select 48, touch buttons 64 and 88). **Not performed:** screen-reader session, rendered keyboard walk, forced-colors and 200% zoom. |
-| Layout | Checked (source and geometry estimate) | Panel centring that cannot clip (`margin: auto`), menu art hidden under 560px height, HUD as a wrapping column, safe-area insets, no page scroll (`overflow: hidden`, `touch-action: none`). **Not performed:** rendered checks at 320, 390 and 1440. |
+| Accessibility | Checked (source) | Native `button`, `select`, `label`, `details`; `aria-label` on icon buttons; `aria-pressed` on mute; `role="status"` polite toast and level note; `:focus-visible` 3px ring; focus moved to Resume / Play again / Start on screen changes; full keyboard play (move, look with Z/X, attack, talk, swap, pause, mute); `prefers-reduced-motion` removes UI transitions; targets 44px+ (icon buttons 44, buttons and select 48, touch buttons 64 and 88). Focus ring on Play again seen in the browser. **Not performed:** screen-reader session, full keyboard focus walk, forced-colors and 200% zoom. |
+| Layout | Checked (source and browser) | Panel centring that cannot clip (`margin: auto`), menu art hidden under 560px height, HUD as a wrapping column, safe-area insets, no page scroll (`overflow: hidden`, `touch-action: none`). Rendered at 320, 390 and 1440 by the probe; play screens at 360, 390 and 1440 looked at, no horizontal overflow at 360 and 390. **Not performed:** short landscape phones in a browser. |
 | Writing | Checked | Verb-first buttons ("Start adventure", "Play again", "Leave to menu", "Restart level"); one sentence of how to play beside the controls; sentence case; skipped-level and load-failure messages say what happened and what to do. |
-| Typography | Checked (source) | 5 sizes (14, 16, 20, 28, clamp 40 to 56); weights 400/600/800; no all-caps or tracking above 0.04em (h1 is -0.02em); `text-wrap: balance/pretty`; tabular numbers in the HUD. **Not performed:** rendered wrapping. |
-| Colors | Checked (computed from tokens) | Contrast computed from declared hex pairs by `test/scratch/verify.mjs` (table below). The HUD overlay was computed over pure white, the worst case for its alpha; any other sky colour gives more contrast. **Not performed:** contrast measured in a browser. |
-| UI | Checked (source) | Hover gated by `(hover: hover)`, press scale 0.96 over 150ms, exact transition properties, no border plus shadow on one surface, no nested cards, disabled and loading state on Start. **Not performed:** watching motion slowed down in a browser. |
+| Typography | Checked (source and probe) | 5 sizes (14, 16, 20, 28, clamp 40 to 56); weights 400/600/800; no all-caps or tracking above 0.04em (h1 is -0.02em); `text-wrap: balance/pretty`; tabular numbers in the HUD. |
+| Colors | Checked (computed from tokens) | Contrast computed from declared hex pairs by `test/scratch/verify.mjs` (table below). The HUD overlay was computed over pure white, the worst case for its alpha; any other sky colour gives more contrast. The probe's rendered contrast check of the first screen passes. |
+| UI | Checked (source and probe) | Hover gated by `(hover: hover)`, press scale 0.96 over 150ms, exact transition properties, no border plus shadow on one surface, no nested cards, disabled and loading state on Start. **Not performed:** watching motion slowed down in a browser. |
 
 Computed contrast (WCAG 2 formula, sRGB):
 
@@ -55,49 +55,45 @@ Computed contrast (WCAG 2 formula, sRGB):
 | 4 | Medium | `src/style.css:163` | Select border `#4c6680` measured 2.41:1 on the panel, under the 3:1 needed for a control boundary. | New token `--color-border-control: #8197ad`. | Recomputed: above 3:1. |
 | 5 | Low | `src/main.ts:173` | On touch, the weapon chip in the bottom corner would sit under the touch buttons. | On touch the chip is hidden and the Swap button shows the current weapon, with an `aria-label`. | Source rechecked. |
 
+Second round, from an independent review. Each was reproduced on the unchanged code first.
+
+| # | Severity | Location | Evidence before | Fix | Recheck |
+| --- | --- | --- | --- | --- | --- |
+| 6 | High | `src/game.ts` `spawnShards` | Sunreach: two of Yaro's six glowshards lay 41.6 m and 28.8 m from the nearest spot the player can stand on. Over 40 random states, 23 of 520 Sunreach glowshards were out of reach (25 of 520 on the phone terrain). | `World.mapReach` flood-fills the ground the player can walk on, with obstacles; `pickupSpot` and `randomPickupSpot` only return spots inside it. The fallback uses the same check. | 0 out of reach on all levels and both terrains; count always complete. |
+| 7 | Medium | `src/game.ts` `start` | One Greenhollow coin inside a rock was out of reach; 9 coins on the desktop terrain overlapped an obstacle. | Coins use the same helper: pushed clear of obstacles, then checked. | 0 out of reach, 0 overlapping. |
+| 8 | Medium | `src/game.ts` `update`, `updateShots`, `attack` | Winning shot plus coin in one frame gave `start, task, end, coin`, 0 coins on the end screen and 1 in the HUD. Also found: a winning sword swing kept counting defeats after the end. | Pickups run before shots, and update, shots and the sword swing stop once the round is over. | `start, coin, task, end`; end screen and HUD agree. |
+| 9 | Medium | `src/game.ts` `start` | After a loss at 151 s, Play again started thornlings at speed 3.648 instead of 3.2. | Counters are reset before the first spawns. | 3.2 on both rounds, also through the real Play again button. |
+| 10 | Medium | `src/game.ts` `spawnEnemy` | Found while checking 6: with the player near each villager, about 2.4% of thornlings in Sunreach and Frostmere appeared on cut-off islands, where they fill the spawn cap that defeat tasks depend on. | Spawns use the same reach check. | 0 on all levels and both terrains. |
+
 ## 4. Verification commands and results
 
-All run on the final source. TMPDIR pointed at tmpfs because the disk was full.
+All run on the final source of the second round. The scratch scripts are not part of the delivery.
 
 | Command | Result |
 | --- | --- |
-| `node node_modules/typescript/bin/tsc --noEmit -p .` (same as `npm run typecheck`) | exit 0, no errors |
-| `node tools/build.mjs` (the bundling step of `npm run build`) | exit 0; `dist/assets/game.js` 596.1 KiB, `game.css` 8.1 KiB, 4 level files copied |
-| `node tools/validate-level.mjs levels/<each>.json` and `dist/levels/<each>.json` | `ok` for index, greenhollow, sunreach, frostmere |
-| `node tools/validate-level.mjs` on a broken file (`coins: 99`, fields missing) | names 13 problems, exit 1 |
-| Headless gameplay suite (`test/scratch/headless.ts`, bundled for Node, real `Game` class with a stub renderer) | **44 PASS, 0 FAIL** |
-| WebP check (`test/scratch/verify.mjs`, a separate VP8L decoder) | `cover.webp` 1280x800, 103,536 bytes, all 1,024,000 pixels match the render |
-| `node .imd/reads/skills/design-critic/scripts/taste.mjs --out test/scratch/taste` | **Did not run.** Without `IMD_PLAYWRIGHT` it reports Playwright not found. With `IMD_PLAYWRIGHT` set it exits 2: Chromium fails to launch, `libglib-2.0.so.0: cannot open shared object file`. |
-| Playwright play test (`test/scratch/play.mjs`) | **Did not run**, same Chromium launch failure |
+| `npm run build` (typecheck, then bundle) | exit 0; `dist/assets/game.js` 597.4 KiB, `game.css` 8.1 KiB, 4 level files copied |
+| `node tools/validate-level.mjs levels/<each>.json` | `ok` for greenhollow, sunreach and frostmere |
+| Reproduction script for findings 6 to 10 (real `Game` class in Node, stub renderer) | all four reported defects and finding 10 appear on the old source and are gone on the new one |
+| Scripted walker (ordinary movement input, desktop and phone terrain) | wins all three levels with every coin and task: 50/50 and 6/6, 55/55 and 7/7, 60/60 and 8/8; one `start`, one `end`, and `end` is last |
+| Fuzz: 60 crowded levels at sizes 120 to 400 | 4060 pickups, 0 missing or out of reach; villagers walled off in some, see limitations |
+| Standing still in Greenhollow, 24 seeds, old and new source | same spread: lost after 34 to 192 s, median 105 s |
+| `node .imd/reads/skills/design-critic/scripts/taste.mjs --out test/scratch/taste` | all 16 checks pass at 320, 390 and 1440 |
+| Playwright play test of `dist/` (headless Chromium, software WebGL) | 1440x900: start, move with W, win with a Space shot, end screen, Play again; Sunreach: Yaro's six glowshards in reach. 360x740 and 390x844 touch emulation: Start, stick, swap, attack. No console or resource errors. |
 
-What the headless suite covers on the real game code:
+The walker takes thornlings out of the way except those a defeat task needs, so it proves that the
+ground, coins and tasks can be completed, not that the fights are easy. Browser libraries missing on
+the build machine were unpacked into a temporary directory outside the repository.
 
-- For each level: villagers, beacons and the spawn point are on land; all coins are placed on land;
-  every villager, beacon and coin can be reached on foot (flood fill).
-- Movement from input.
-- Coin pickup is counted, reported to `PlayToEarn.coin()` and paid only once.
-- The talk prompt appears near a villager, and the guide points at the delivery target.
-- All four task types: deliver, gather (6 glowshards spawn on land, return to the giver), beacon
-  (prompt, lighting) and defeat progress.
-- Talking to a villager again does not pay a second time.
-- The sword and the sling each defeat a thornling.
-- Danger rises over time (2 to 4); standing still loses after 149 simulated seconds.
-- `end()` is reported exactly once per round: on losing, not again on leaving after the end, and on
-  leaving mid-round. A restart reports `start()` again.
-- Finishing every task wins.
-- Every level pays at most 1000.
+The first round's 44 headless checks (talk prompt, both weapons, all task types, pay once, `end()`
+once per round, leaving mid-round) passed on that round's source. That script no longer exists and
+was not rerun; the checks above cover most of the same ground.
 
-Not performed, because no browser could run here: rendered first screen at 320, 390 and 1440,
-console and resource errors in a real page, frame rate, real WebGL output, keyboard focus walk,
-touch on a device, and audio playback. The cover image is a software render of the real scene
-graph (same geometry, colours, lights and fog, without shadows or text labels), not a WebGL
-screenshot.
+## 5. Limitations
 
-## 5. Completion
-
-**Incomplete: the required browser checks could not run.** The game, levels, validator, docs,
-cover and the `dist/` export are built and checked as far as this machine allows: typecheck, build,
-level validation, 44 headless gameplay checks and the WebP decode all pass. The design probe and
-every rendered, browser or touch check remain unperformed because the machine's Chromium cannot
-start (missing `libglib-2.0.so.0`) and the full disk leaves no room to install one. These are the
-first checks to run on a machine with a working browser.
+- Not performed: a physical phone, frame rate on a real graphics card, audio playback by ear, and
+  the accessibility checks listed in section 2.
+- A custom level may be valid and still crowd a villager in: with 200 rocks and 400 trees, fuzzing
+  walled off villagers at sizes 120 and 160, not at 200, and not at 120 with 40 rocks and 100 trees.
+  `LEVELS.md` gives the advice; the validator does not check it. Shipped levels are not affected.
+- `cover.webp` is a software render of the real scene (same geometry, colours, lights and fog,
+  without shadows or text labels), not a WebGL screenshot.

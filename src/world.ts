@@ -59,6 +59,9 @@ export interface Collider {
 }
 
 export const WATER_LEVEL = 0;
+export const PLAYER_RADIUS = 0.45;
+/** Metres between the spots tested by mapReach(). */
+const REACH_STEP = 0.5;
 
 export class World {
   readonly size: number;
@@ -71,6 +74,7 @@ export class World {
   private cell: number;
   private colliderGrid = new Map<string, Collider[]>();
   private flats: { x: number; z: number; r: number }[];
+  private reach: { mask: Uint8Array; cells: number[]; n: number } | null = null;
 
   constructor(level: Level, flats: { x: number; z: number; r: number }[], lowDetail: boolean) {
     this.size = level.size;
@@ -161,6 +165,83 @@ export class World {
       if (h > minH) return new THREE.Vector3(x, h, z);
     }
     return new THREE.Vector3(0, this.height(0, 0), 0);
+  }
+
+  /**
+   * Marks every spot the player can walk to from (x, z): a flood fill over walkable ground that
+   * trees, rocks, huts and beacons block. Call it once all colliders are in place.
+   */
+  mapReach(x: number, z: number): void {
+    const n = Math.floor(this.size / REACH_STEP) + 1;
+    // 0 unseen, 1 reachable, 2 blocked
+    const mask = new Uint8Array(n * n);
+    const cell = (v: number) => (v + this.half) / REACH_STEP;
+    const pos = (i: number) => i * REACH_STEP - this.half;
+    const clamp = (i: number) => Math.min(n - 1, Math.max(0, i));
+    for (const c of this.colliders) {
+      const r = c.r + PLAYER_RADIUS;
+      for (let j = clamp(Math.ceil(cell(c.z - r))); j <= clamp(Math.floor(cell(c.z + r))); j++)
+        for (let i = clamp(Math.ceil(cell(c.x - r))); i <= clamp(Math.floor(cell(c.x + r))); i++)
+          if (Math.hypot(pos(i) - c.x, pos(j) - c.z) < r) mask[j * n + i] = 2;
+    }
+    const cells: number[] = [];
+    const visit = (i: number, j: number) => {
+      if (i < 0 || j < 0 || i >= n || j >= n || mask[j * n + i]) return;
+      const ok = this.walkable(pos(i), pos(j));
+      mask[j * n + i] = ok ? 1 : 2;
+      if (ok) cells.push(j * n + i);
+    };
+    // the spots around the start seed the fill, in case a hut or beacon covers the exact point
+    const ci = Math.round(cell(x));
+    const cj = Math.round(cell(z));
+    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) visit(ci + di, cj + dj);
+    for (let k = 0; k < cells.length; k++) {
+      const i = cells[k] % n;
+      const j = (cells[k] - i) / n;
+      visit(i + 1, j);
+      visit(i - 1, j);
+      visit(i, j + 1);
+      visit(i, j - 1);
+    }
+    this.reach = { mask, cells, n };
+  }
+
+  /** True when the player can walk to this spot. Needs mapReach() first. */
+  reachable(x: number, z: number): boolean {
+    if (!this.reach) return false;
+    const { mask, n } = this.reach;
+    const i = Math.round((x + this.half) / REACH_STEP);
+    const j = Math.round((z + this.half) / REACH_STEP);
+    return i >= 0 && j >= 0 && i < n && j < n && mask[j * n + i] === 1;
+  }
+
+  /** Moves a pickup clear of trees and rocks; null when the player could not walk to the result. */
+  pickupSpot(x: number, z: number, clearance: number, minH: number): THREE.Vector3 | null {
+    const p = new THREE.Vector3(x, 0, z);
+    this.resolve(p, clearance);
+    p.y = this.height(p.x, p.z);
+    return p.y >= minH && this.reachable(p.x, p.z) ? p : null;
+  }
+
+  /** A random spot the player can walk to, at least `gap` away from `from`. */
+  randomPickupSpot(r: () => number, clearance: number, minH: number, from: THREE.Vector3, gap: number): THREE.Vector3 {
+    const far = (p: THREE.Vector3) => Math.hypot(p.x - from.x, p.z - from.z) >= gap;
+    for (let k = 0; k < 60; k++) {
+      const c = this.randomLand(r, minH, 1);
+      const p = this.pickupSpot(c.x, c.z, clearance, minH);
+      if (p && far(p)) return p;
+    }
+    // hardly any land: go through the reachable spots themselves, so the result is always reachable
+    const { cells, n } = this.reach ?? { cells: [], n: 1 };
+    const first = Math.floor(r() * cells.length);
+    let p = from.clone();
+    for (let k = 0; k < cells.length; k++) {
+      const c = cells[(first + k) % cells.length];
+      p = new THREE.Vector3((c % n) * REACH_STEP - this.half, 0, Math.floor(c / n) * REACH_STEP - this.half);
+      p.y = this.height(p.x, p.z);
+      if (far(p)) break;
+    }
+    return p;
   }
 
   private nearFlat(x: number, z: number, pad: number): boolean {

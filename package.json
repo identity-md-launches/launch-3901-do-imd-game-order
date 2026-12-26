@@ -1,0 +1,23 @@
+{
+  "name": "shardvale",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Shardvale: a low-poly open world adventure game for the browser.",
+  "scripts": {
+    "build": "tsc --noEmit && node tools/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "bundle": "node tools/build.mjs",
+    "preview": "node tools/preview.mjs",
+    "validate-level": "node tools/validate-level.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "esbuild-wasm": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

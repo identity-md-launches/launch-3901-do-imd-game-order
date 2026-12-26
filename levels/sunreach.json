@@ -1,0 +1,32 @@
+{
+  "id": "sunreach",
+  "name": "Sunreach Dunes",
+  "summary": "Wide sandy dunes, fast thornlings and seven errands across the heat.",
+  "seed": 90210,
+  "size": 260,
+  "biome": "dunes",
+  "hills": 0.7,
+  "trees": 90,
+  "rocks": 110,
+  "playerHealth": 110,
+  "coins": 55,
+  "enemies": { "start": 4, "max": 18, "spawnEvery": 8, "speed": 3.8, "health": 3, "damage": 12, "rampEvery": 50 },
+  "npcs": [
+    { "id": "sami", "name": "Sami", "x": 0, "z": -9, "color": "#d9644a", "line": "The caravan is late and the wells are low." },
+    { "id": "oda", "name": "Oda", "x": -9, "z": 5, "color": "#3b7dd8", "line": "Sand buried my lanterns. I can still see them glow." },
+    { "id": "kest", "name": "Kest", "x": 9, "z": 6, "color": "#8e44ad", "line": "Thornlings have nested by the dunes. Thin them out." },
+    { "id": "lio", "name": "Lio", "x": 70, "z": 50, "color": "#e0a526", "line": "Our signal fire on the mesa must burn tonight." },
+    { "id": "brin", "name": "Brin", "x": -80, "z": -30, "color": "#2e9d8f", "line": "Water for the oasis garden would save it." },
+    { "id": "tamsin", "name": "Tamsin", "x": 30, "z": -85, "color": "#c2557f", "line": "My map is torn. Brin kept the other half." },
+    { "id": "yaro", "name": "Yaro", "x": -45, "z": 80, "color": "#6a8f2e", "line": "Bright shards keep the night critters away." }
+  ],
+  "tasks": [
+    { "type": "deliver", "giver": "sami", "to": "brin", "text": "Carry the water jar to Brin at the oasis" },
+    { "type": "gather", "giver": "oda", "count": 7, "text": "Dig up 7 glowshards for Oda" },
+    { "type": "defeat", "giver": "kest", "count": 8, "text": "Defeat 8 thornlings for Kest" },
+    { "type": "beacon", "giver": "lio", "x": 90, "z": 75, "text": "Light the mesa signal fire for Lio" },
+    { "type": "deliver", "giver": "brin", "to": "tamsin", "text": "Bring Brin's map half to Tamsin" },
+    { "type": "beacon", "giver": "tamsin", "x": -20, "z": -105, "text": "Light the south tower for Tamsin" },
+    { "type": "gather", "giver": "yaro", "count": 6, "text": "Collect 6 glowshards for Yaro" }
+  ]
+}

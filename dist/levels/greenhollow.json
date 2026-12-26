@@ -1,0 +1,30 @@
+{
+  "id": "greenhollow",
+  "name": "Greenhollow Isle",
+  "summary": "A gentle green island. Six villagers need a hand before the thornlings take over.",
+  "seed": 4127,
+  "size": 200,
+  "biome": "meadow",
+  "hills": 0.55,
+  "trees": 170,
+  "rocks": 60,
+  "playerHealth": 120,
+  "coins": 50,
+  "enemies": { "start": 3, "max": 14, "spawnEvery": 9, "speed": 3.2, "health": 3, "damage": 10, "rampEvery": 60 },
+  "npcs": [
+    { "id": "mira", "name": "Mira", "x": 4, "z": -6, "color": "#d9644a", "line": "Welcome, wayfarer. The isle needs brave hands today." },
+    { "id": "tobin", "name": "Tobin", "x": -8, "z": 3, "color": "#4a7fd9", "line": "My glowshards scattered in the storm. Could you find them?" },
+    { "id": "ulla", "name": "Ulla", "x": 10, "z": 8, "color": "#9b59b6", "line": "Thornlings keep trampling my garden. Chase them off!" },
+    { "id": "pell", "name": "Pell", "x": 52, "z": -40, "color": "#e0a526", "line": "The old beacon on the hill has gone dark." },
+    { "id": "rook", "name": "Rook", "x": -55, "z": 35, "color": "#2e9d8f", "line": "I fish here on the west shore. It gets lonely." },
+    { "id": "wen", "name": "Wen", "x": -30, "z": -55, "color": "#c2557f", "line": "Seeds for the orchard, please. Rook has a spare sack." }
+  ],
+  "tasks": [
+    { "type": "deliver", "giver": "mira", "to": "rook", "text": "Take Mira's bread to Rook on the west shore" },
+    { "type": "gather", "giver": "tobin", "count": 6, "text": "Find 6 glowshards for Tobin" },
+    { "type": "defeat", "giver": "ulla", "count": 6, "text": "Chase off 6 thornlings for Ulla" },
+    { "type": "beacon", "giver": "pell", "x": 40, "z": -62, "text": "Light the hill beacon for Pell" },
+    { "type": "deliver", "giver": "rook", "to": "wen", "text": "Bring Rook's seed sack to Wen" },
+    { "type": "gather", "giver": "wen", "count": 5, "text": "Gather 5 glowshards for Wen's orchard" }
+  ]
+}

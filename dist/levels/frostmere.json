@@ -1,0 +1,34 @@
+{
+  "id": "frostmere",
+  "name": "Frostmere Peaks",
+  "summary": "Snowy peaks, tough brutes early and eight villagers waiting for help.",
+  "seed": 31337,
+  "size": 300,
+  "biome": "frost",
+  "hills": 0.9,
+  "trees": 200,
+  "rocks": 90,
+  "playerHealth": 100,
+  "coins": 60,
+  "enemies": { "start": 5, "max": 22, "spawnEvery": 7, "speed": 4, "health": 4, "damage": 14, "rampEvery": 45 },
+  "npcs": [
+    { "id": "hale", "name": "Hale", "x": 0, "z": -10, "color": "#d9644a", "line": "The pass is snowed in, so we rely on you." },
+    { "id": "ines", "name": "Ines", "x": -10, "z": 4, "color": "#3b7dd8", "line": "Ice shards make the best lamp light. Fetch some?" },
+    { "id": "corr", "name": "Corr", "x": 10, "z": 5, "color": "#8e44ad", "line": "Brutes roam the slopes. Show them we stand firm." },
+    { "id": "maev", "name": "Maev", "x": 90, "z": -60, "color": "#e0a526", "line": "The summit lantern guides lost climbers home." },
+    { "id": "dov", "name": "Dov", "x": -95, "z": -50, "color": "#2e9d8f", "line": "My cabin is cold. Hale promised me blankets." },
+    { "id": "ryn", "name": "Ryn", "x": -60, "z": 95, "color": "#c2557f", "line": "Dov borrowed my good sled rope." },
+    { "id": "sela", "name": "Sela", "x": 75, "z": 90, "color": "#6a8f2e", "line": "Glowshards help my sick goats rest." },
+    { "id": "pim", "name": "Pim", "x": 20, "z": 110, "color": "#b0603a", "line": "The east watchfire went out in the storm." }
+  ],
+  "tasks": [
+    { "type": "deliver", "giver": "hale", "to": "dov", "text": "Bring Hale's blankets to Dov's cabin" },
+    { "type": "gather", "giver": "ines", "count": 8, "text": "Gather 8 glowshards for Ines" },
+    { "type": "defeat", "giver": "corr", "count": 10, "text": "Defeat 10 foes on the slopes for Corr" },
+    { "type": "beacon", "giver": "maev", "x": 110, "z": -100, "text": "Light the summit lantern for Maev" },
+    { "type": "deliver", "giver": "dov", "to": "ryn", "text": "Return the sled rope to Ryn" },
+    { "type": "gather", "giver": "sela", "count": 6, "text": "Find 6 glowshards for Sela" },
+    { "type": "beacon", "giver": "pim", "x": 110, "z": 115, "text": "Relight the east watchfire for Pim" },
+    { "type": "defeat", "giver": "ryn", "count": 8, "text": "Defeat 8 thornlings near Ryn's camp" }
+  ]
+}

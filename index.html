@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Shardvale: a low-poly open world adventure</title>
+    <meta name="description" content="Roam a low-poly island, help villagers with their tasks, grab coins and hold off thornlings with sword and sling. Plays in the browser on keyboard, mouse and touch." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Shardvale" />
+    <meta property="og:description" content="A low-poly open world adventure: help villagers, grab coins, hold off thornlings." />
+    <meta property="og:image" content="./cover.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#14202c" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <!-- css -->
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Game view" role="img"></canvas>
+
+    <main id="menu" class="screen">
+      <div class="panel menu-panel">
+        <svg class="menu-art" viewBox="0 0 320 120" aria-hidden="true">
+          <rect width="320" height="120" fill="#9fd3f0" />
+          <polygon points="0,96 54,38 104,90" fill="#7f8a96" />
+          <polygon points="54,38 70,56 40,54" fill="#ffffff" />
+          <polygon points="76,98 150,24 226,98" fill="#8a8a80" />
+          <polygon points="150,24 170,46 128,46" fill="#ffffff" />
+          <polygon points="190,98 262,44 320,92 320,98" fill="#7f8a96" />
+          <rect y="88" width="320" height="32" fill="#6fae4f" />
+          <polygon points="0,104 320,96 320,120 0,120" fill="#4f8a3c" />
+          <polygon points="36,100 46,70 56,100" fill="#3f8f3f" />
+          <polygon points="258,98 270,62 282,98" fill="#3f8f3f" />
+          <polygon points="276,104 286,80 296,104" fill="#2f6b4f" />
+          <polygon points="150,84 162,84 166,104 146,104" fill="#2f6fb0" />
+          <polygon points="148,84 156,70 164,84" fill="#d9644a" />
+          <polygon points="200,106 210,94 220,106 210,112" fill="#7a3fa0" />
+          <circle cx="112" cy="100" r="5" fill="#f5c542" />
+          <circle cx="126" cy="96" r="5" fill="#f5c542" />
+          <polygon points="236,86 242,76 248,86 242,96" fill="#7ff0ff" />
+        </svg>
+        <h1>Shardvale</h1>
+        <p class="lead">Roam the island, finish every villager's task and survive the thornlings.</p>
+        <div class="field">
+          <label for="level">Level</label>
+          <select id="level" disabled><option>Loading levels</option></select>
+          <p id="level-note" class="note" aria-live="polite"></p>
+        </div>
+        <button id="start" class="btn primary" type="button" disabled>Start adventure</button>
+        <p class="keys">Move with WASD or the stick. Drag to look. Click or Space attacks, E talks.</p>
+      </div>
+    </main>
+
+    <div id="hud" hidden>
+      <div class="hud-top">
+        <div class="hud-col">
+          <div class="hud-stats">
+            <div class="chip health" title="Health">
+              <span class="chip-label">Health</span>
+              <span class="bar" aria-hidden="true"><span id="hp-fill"></span></span>
+              <span id="hp-text" class="num">100</span>
+            </div>
+            <div class="chip"><span class="chip-label">Coins</span> <span id="coins" class="num">0/0</span></div>
+            <div class="chip"><span class="chip-label">Tasks</span> <span id="tasks" class="num">0/0</span></div>
+            <div class="chip"><span class="chip-label">Score</span> <span id="score" class="num">0</span></div>
+            <div class="chip"><span class="chip-label">Danger</span> <span id="danger" class="num">1</span></div>
+          </div>
+          <div id="guide" class="guide" hidden>
+            <svg id="guide-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 16-7-4-7 4z" /></svg>
+            <span id="guide-text"></span>
+          </div>
+          <details id="task-panel" class="task-panel">
+            <summary>Task list</summary>
+            <ol id="task-list"></ol>
+          </details>
+        </div>
+        <div class="hud-buttons">
+          <button id="mute" class="icon-btn" type="button" aria-pressed="false" aria-label="Sound on">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z" /><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /><path class="cross" d="M16 9l6 6M22 9l-6 6" /></svg>
+          </button>
+          <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+          </button>
+        </div>
+      </div>
+      <p id="toast" class="toast" role="status" aria-live="polite"></p>
+      <p id="prompt" class="prompt" hidden></p>
+      <p id="weapon" class="weapon-chip">Sword</p>
+    </div>
+
+    <div id="touch" hidden>
+      <div id="stick" class="stick" aria-hidden="true"><span id="knob" class="knob"></span></div>
+      <div class="touch-buttons">
+        <button id="t-talk" class="tbtn" type="button">Talk</button>
+        <button id="t-swap" class="tbtn" type="button">Swap</button>
+        <button id="t-attack" class="tbtn big" type="button">Attack</button>
+      </div>
+    </div>
+
+    <section id="pause" class="screen" hidden aria-labelledby="pause-title">
+      <div class="panel">
+        <h2 id="pause-title">Paused</h2>
+        <div class="actions">
+          <button id="resume" class="btn primary" type="button">Resume</button>
+          <button id="restart" class="btn" type="button">Restart level</button>
+          <button id="leave" class="btn" type="button">Leave to menu</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="end" class="screen" hidden aria-labelledby="end-title">
+      <div class="panel">
+        <h2 id="end-title">Adventure complete</h2>
+        <p id="end-line" class="lead"></p>
+        <dl class="results">
+          <div><dt>Score</dt><dd id="r-score" class="num">0</dd></div>
+          <div><dt>Best</dt><dd id="r-best" class="num">0</dd></div>
+          <div><dt>Coins</dt><dd id="r-coins" class="num">0</dd></div>
+          <div><dt>Tasks</dt><dd id="r-tasks" class="num">0</dd></div>
+          <div><dt>Defeated</dt><dd id="r-defeats" class="num">0</dd></div>
+          <div><dt>Time</dt><dd id="r-time" class="num">0</dd></div>
+        </dl>
+        <div class="actions">
+          <button id="again" class="btn primary" type="button">Play again</button>
+          <button id="to-menu" class="btn" type="button">Choose level</button>
+        </div>
+      </div>
+    </section>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
